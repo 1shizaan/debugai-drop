@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>DebugAI: Drop It. It's Debugged.</title>
+<meta name="description" content="Most AI tools only know what you paste. DebugAI pre-indexes your project and traces errors through your real imports, call chains and recent commits, to the file that actually broke." />
+<meta name="theme-color" content="#000000" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkRlYnVnQUkgaWNvbiI+PHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIHJ4PSIyOCIgZmlsbD0iIzE2MTgxRCIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI5LjE0IDI1KSBzY2FsZSgxLjYyKSI+PGcgc3Ryb2tlPSIjRkFGQUZBIiBzdHJva2Utd2lkdGg9IjMuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIj48bGluZSB4MT0iNyIgeTE9IjkiIHgyPSIyMyIgeTI9IjE5LjUiLz48bGluZSB4MT0iNyIgeTE9IjI0IiB4Mj0iMjIuNSIgeTI9IjI0Ii8+PGxpbmUgeDE9IjciIHkxPSIzOSIgeDI9IjIzIiB5Mj0iMjguNSIvPjwvZz48Y2lyY2xlIGN4PSIzMiIgY3k9IjI0IiByPSI2IiBmaWxsPSIjRkY0RDRGIi8+PC9nPjwvc3ZnPg==" />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://debugai.io/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@built4us" />
+<meta name="twitter:image" content="https://debugai.io/og-image.png" />
+<meta property="og:title" content="DebugAI: Drop It. It's Debugged." />
+<meta property="og:description" content="Every tool can see your errors now. Only DebugAI knows your codebase." />
+<style>
+/* ──────────────────────────────────────────────────────────────────────────
+   DebugAI · single-file landing · cinematic dark-gallery (Sequel-inspired)
+   Real brand: ink #FAFAFA · breakpoint red #FF4D4F (the ONE accent, never
+   recolored) · tile #16181D. Zero external requests. System fonts only.
+   ────────────────────────────────────────────────────────────────────────── */
+:root{
+  --black:#000000;          /* void canvas */
+  --carbon:#0F1114;         /* elevated surface */
+  --tile:#16181D;           /* brand tile / card */
+  --hair:rgba(255,255,255,0.10);
+  --hair2:rgba(255,255,255,0.18);
+  --chalk:#FFFFFF;          /* primary signal */
+  --bone:#C0C0C0;           /* secondary text */
+  --ash:#B3B3B3;
+  --smoke:#8A8A8A;          /* muted */
+  --faint:#5B5E66;
+  --linen:#F5F5F0;          /* warm inverted surface, used once */
+  --red:#FF4D4F;            /* breakpoint red, single accent */
+  --serif:ui-serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--black);color:var(--chalk);
+  font-family:var(--sans);font-weight:300;line-height:1.5;
+  letter-spacing:-0.01em;overflow-x:hidden;
+}
+a{color:inherit;text-decoration:none}
+.mono{font-family:var(--mono)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.measure{max-width:600px;margin-left:auto;margin-right:auto}
+
+/* meta / captions */
+.cap{font-family:var(--mono);font-size:12.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--bone)}
+.cap .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:middle}
+
+/* serif display */
+.display{font-family:var(--serif);font-weight:500;color:var(--chalk);line-height:1.0;letter-spacing:-0.035em}
+.h-section{font-family:var(--serif);font-weight:500;line-height:1.08;letter-spacing:-0.03em;font-size:clamp(30px,6.2vw,58px)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,rgba(0,0,0,0.9),rgba(0,0,0,0));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:64px}
+.nav-in svg.lockup{height:24px;width:auto;display:block}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:9999px;padding:13px 22px;font-family:var(--sans);font-weight:500;font-size:14px;letter-spacing:-0.01em;transition:.16s;white-space:nowrap}
+.pill-ghost{background:transparent;border:1px solid var(--hair2);color:var(--chalk)}
+.pill-ghost:hover{border-color:var(--chalk)}
+.pill-primary{background:var(--chalk);color:#000;box-shadow:rgba(0,0,0,0.15) 0 4px 20px}
+.pill-primary:hover{transform:translateY(-1px)}
+.pill-invert{background:var(--tile);color:var(--linen);box-shadow:rgba(0,0,0,0.18) 0 4px 20px}
+.pill-invert:hover{transform:translateY(-1px)}
+.nav-in .pill{padding:10px 16px}
+
+/* hero */
+.hero{text-align:center;padding:30px 0 0}
+.h-section + p{margin-top:26px}
+.hero h1{font-size:clamp(46px,14vw,128px);margin:22px 0 0}
+.hero h1 .rd{color:var(--red)}
+.hero .lede{margin:26px auto 0;color:var(--bone);font-size:clamp(15px,4.2vw,19px);line-height:1.55}
+.hero .lede b{color:var(--chalk);font-weight:400}
+
+/* drop stage */
+.stage{margin:40px auto 0;max-width:880px}
+.chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.chip{
+  font-family:var(--mono);font-size:13.5px;color:var(--chalk);background:var(--tile);
+  border:1px solid var(--hair2);border-radius:9999px;padding:9px 15px;cursor:grab;
+  display:inline-flex;align-items:center;gap:9px;user-select:none;touch-action:none;
+  transition:transform .12s,border-color .15s,opacity .2s;
+}
+.chip:hover{border-color:var(--chalk);transform:translateY(-1px)}
+.chip:active{cursor:grabbing}
+.chip.dragging{opacity:.35}
+.chip .bp{width:7px;height:7px;border-radius:50%;background:var(--red);flex:none}
+.chip .hint{color:var(--faint);font-size:12px}
+
+.drop{
+  border:1.5px dashed var(--hair2);border-radius:10px;background:rgba(255,255,255,0.015);
+  padding:34px 18px;text-align:center;transition:.18s;min-height:140px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+}
+.drop.over{border-color:var(--chalk);background:rgba(255,255,255,0.05)}
+.drop.armed{border-style:solid;border-color:var(--hair2);cursor:default}
+.drop .big{font-family:var(--serif);font-weight:500;font-size:21px;letter-spacing:-0.02em}
+.drop .small{font-family:var(--mono);font-size:12.5px;color:var(--faint);letter-spacing:0.04em}
+.drop .arr{font-size:20px;color:var(--smoke);margin-bottom:2px}
+
+/* demo */
+.demo{margin-top:16px;display:none}
+.demo.show{display:block}
+.demo-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.demo-head .what{font-family:var(--mono);font-size:13.5px;color:var(--smoke)}
+.demo-head .what b{color:var(--chalk);font-weight:400}
+.replay{font-family:var(--mono);font-size:12.5px;color:var(--bone);border:1px solid var(--hair);border-radius:9999px;padding:8px 15px;cursor:pointer;background:transparent;transition:.15s}
+.replay:hover{color:var(--chalk);border-color:var(--hair2)}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.split{grid-template-columns:1fr}}
+.col{background:var(--tile);border:1px solid var(--hair);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:rgba(0,0,0,0.35) 0 10px 30px 0, rgba(255,255,255,0.06) 0 1px 0 0 inset}
+.col-bar{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--hair);font-family:var(--mono);font-size:12.5px;letter-spacing:0.04em}
+.col-bar .who{display:flex;align-items:center;gap:8px;text-transform:uppercase;color:var(--smoke)}
+.col.ai .who{color:var(--chalk)}
+.col-bar .who .d{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.col.ai .who .d{background:var(--red)}
+.tok{color:var(--faint)}
+.tok b{color:var(--bone);font-weight:400}
+
+.log{padding:13px 15px;min-height:248px;display:flex;flex-direction:column;gap:9px;font-family:var(--mono);font-size:13px;line-height:1.5}
+.ln{opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s;display:flex;gap:8px;align-items:flex-start}
+.ln.in{opacity:1;transform:none}
+.ln .ic{flex:none;width:13px;text-align:center;color:var(--faint)}
+.ln .t{color:var(--smoke)}
+.ln.file .t{color:var(--bone)}
+.ln.bad .ic{color:var(--red)} .ln.bad .t{color:var(--red)}
+.ln.dim .t{color:var(--faint)}
+.ln.strong .ic{color:var(--chalk)} .ln.strong .t{color:var(--chalk)}
+.ln.root .ic{color:var(--red)} .ln.root .t{color:var(--chalk)}
+
+.verdict{margin-top:auto;padding:13px 15px;border-top:1px solid var(--hair);font-family:var(--mono);font-size:13px;opacity:0;transition:opacity .35s}
+.verdict.in{opacity:1}
+.col.generic .verdict{color:var(--smoke)}
+.col.ai .verdict{color:var(--chalk)}
+.verdict .lbl{display:flex;align-items:center;gap:8px;font-weight:400}
+.verdict .lbl .d{width:7px;height:7px;border-radius:50%;background:var(--red);flex:none}
+.verdict .conf{color:var(--bone)}
+.verdict .fix{display:block;color:var(--bone);margin-top:8px;line-height:1.55;font-size:12.5px}
+.verdict.bad{color:var(--smoke)}
+
+/* thesis + features */
+section.band{padding:clamp(64px,12vw,112px) 0 0}
+.thesis{text-align:center}
+.thesis h2 .mut{color:var(--smoke)}
+.thesis h2 .rd{color:var(--red)}
+.thesis p{margin:22px auto 0;color:var(--bone);font-size:16px;line-height:1.55}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:44px}
+@media(max-width:760px){.cards{grid-template-columns:1fr}}
+.card{background:var(--tile);border:1px solid var(--hair);border-radius:10px;padding:22px;text-align:left}
+.card .k{font-family:var(--mono);font-size:11.5px;letter-spacing:0.10em;text-transform:uppercase;color:var(--smoke);margin-bottom:14px}
+.card .h{font-family:var(--serif);font-weight:500;font-size:23px;letter-spacing:-0.02em;line-height:1.15;margin-bottom:10px}
+.card .b{color:var(--bone);font-size:15px;line-height:1.6}
+
+.proof{font-family:var(--mono);font-size:13.5px;color:var(--bone);text-align:center;margin-top:40px;letter-spacing:0.02em}
+.proof b{color:var(--chalk);font-weight:400}
+.proof .sep{color:var(--hair2);margin:0 10px}
+
+/* inverted linen CTA panel, used once */
+.invert{margin:clamp(72px,13vw,128px) 0 0;background:var(--linen);color:#000;border-radius:10px;text-align:center;padding:clamp(48px,9vw,88px) 24px clamp(38px,6.5vw,62px)}
+.invert .cap{color:#6b6b66}
+.invert .cap .dot{background:var(--red)}
+.invert h3{font-family:var(--serif);font-weight:500;font-size:clamp(32px,8vw,64px);letter-spacing:-0.035em;line-height:1.0;margin:18px 0 0;color:#000}
+.invert p{margin:20px auto 0;max-width:520px;color:#33332f;font-size:16px;line-height:1.55}
+.invert p b{color:#000;font-weight:500}
+.invert .act{margin-top:22px}
+.invert .pill svg path{stroke:var(--linen)}
+.invert .usehint{font-family:var(--mono);font-size:13px;color:#6b6b66;margin-top:16px;letter-spacing:0.02em}
+.invert .tiers{font-family:var(--mono);font-size:13px;color:#6b6b66;margin-top:22px;letter-spacing:0.02em}
+.invert .tiers b{color:#000;font-weight:500}
+.invert .tiers .sep{color:#cfcfca;margin:0 9px}
+
+/* trust row */
+.trust{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;margin:24px auto 0;font-family:var(--mono);font-size:12.5px;letter-spacing:0.05em;color:var(--bone)}
+.trust b{color:var(--chalk);font-weight:400}
+.trust .sep{color:var(--hair2);margin:0 12px}
+
+/* announcement strip */
+.ann{display:flex;justify-content:center;padding:16px 0 0}
+.ann a{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12.5px;letter-spacing:0.04em;color:var(--bone);background:var(--tile);border:1px solid var(--hair);border-radius:9999px;padding:8px 16px;transition:.15s}
+.ann a:hover{border-color:var(--hair2);color:var(--chalk)}
+.ann .tag{color:var(--red);text-transform:uppercase;letter-spacing:0.1em}
+.ann .ar{color:var(--smoke)}
+
+/* cost band */
+.cost{text-align:center}
+.cost h2 .rd{color:var(--red)}
+.cost .save{margin:42px auto 0;max-width:740px;background:var(--tile);border:1px solid var(--hair);border-radius:10px;padding:26px 22px;
+  box-shadow:rgba(0,0,0,0.35) 0 10px 30px 0, rgba(255,255,255,0.06) 0 1px 0 0 inset}
+.cost .row{display:flex;align-items:center;gap:12px;margin:16px 0}
+.cost .row .nm{font-family:var(--mono);font-size:13px;width:112px;flex:none;color:var(--smoke);text-align:left}
+.cost .row.ai .nm{color:var(--chalk)}
+.cost .track{height:10px;border-radius:9999px;background:rgba(255,255,255,0.06);flex:1;overflow:hidden}
+.cost .track>span{display:block;height:100%;border-radius:9999px;background:var(--bone)}
+.cost .row.ai .track>span{background:var(--chalk)}
+.cost .amt{font-family:var(--mono);font-size:12.5px;width:124px;flex:none;text-align:right;color:var(--bone)}
+.cost .row.ai .amt b{color:var(--red);font-weight:400}
+.cost .tip{font-family:var(--mono);font-size:13.5px;color:var(--bone);margin-top:20px;line-height:1.6}
+.cost .tip b{color:var(--chalk);font-weight:400}
+@media(max-width:560px){.cost .row{flex-wrap:wrap}.cost .row .nm{width:100%}.cost .track{flex:1 1 60%}.cost .amt{width:auto;flex:0 0 auto}}
+
+/* roadmap */
+.road{margin-top:42px;display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left}
+@media(max-width:760px){.road{grid-template-columns:1fr}}
+.road .item{background:var(--tile);border:1px solid var(--hair);border-radius:10px;padding:18px 20px;display:flex;gap:13px;align-items:flex-start}
+.road .st{font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;padding:4px 9px;border-radius:9999px;flex:none;margin-top:2px;white-space:nowrap}
+.st.live{background:rgba(255,77,79,0.12);color:var(--red);border:1px solid rgba(255,77,79,0.32)}
+.st.soon{background:rgba(255,255,255,0.06);color:var(--bone);border:1px solid var(--hair2)}
+.st.plan{background:transparent;color:var(--smoke);border:1px solid var(--hair)}
+.road .tx .h{font-weight:400;color:var(--chalk);font-size:16.5px;letter-spacing:-0.01em;margin-bottom:5px}
+.road .tx .b{color:var(--bone);font-size:14.5px;line-height:1.6}
+
+/* footer */
+footer{border-top:1px solid var(--hair);margin-top:clamp(104px,15vw,168px);padding:40px 0 48px;display:flex;align-items:center;justify-content:space-between;gap:22px 30px;flex-wrap:wrap}
+.foot-brand{display:flex;align-items:center;gap:10px;font-family:var(--sans);font-weight:500;font-size:15px;letter-spacing:-0.01em;color:var(--chalk)}
+.foot-brand svg{height:20px;width:auto;display:block}
+.foot-links{display:flex;align-items:center;gap:18px 26px;flex-wrap:wrap;font-family:var(--mono);font-size:13px;letter-spacing:0.03em}
+.foot-links a{color:var(--bone);display:inline-flex;align-items:center;gap:6px;transition:.15s}
+.foot-links a:hover{color:var(--chalk)}
+.foot-links a svg{height:13px;width:13px;fill:currentColor;display:block}
+@media(max-width:560px){footer{justify-content:center;text-align:center}.foot-links{justify-content:center}}
+
+/* drop credit (homage, factual — not an endorsement) */
+.dropcredit{text-align:center;margin-top:-20px;padding-bottom:44px}
+.dropcredit a{font-family:var(--mono);font-size:12px;letter-spacing:0.05em;color:var(--faint);display:inline-flex;align-items:center;gap:8px;transition:.15s}
+.dropcredit a:hover{color:var(--bone)}
+.dropcredit svg{display:block;width:11px;height:10px}
+</style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav>
+  <div class="wrap nav-in">
+    <a href="https://debugai.io" aria-label="DebugAI home">
+      <!-- real brand lockup-on-dark.svg, inlined -->
+      <svg class="lockup" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 555.29 146.22" role="img" aria-label="DebugAI logo"><g transform="translate(8.02 2.11) scale(2.96)"><g stroke="#FAFAFA" stroke-width="3.2" stroke-linecap="round" fill="none"><line x1="7" y1="9" x2="23" y2="19.5"/><line x1="7" y1="24" x2="22.5" y2="24"/><line x1="7" y1="39" x2="23" y2="28.5"/></g><circle cx="32" cy="24" r="5.5" fill="#FF4D4F"/></g><g transform="translate(147.73 97.73)"><path fill="#FAFAFA" d="M27.979931640625 1.4000000000000001Q21.8699462890625 1.4000000000000001 16.667449951171875 -1.58499755859375Q11.464953613281251 -4.5699951171875 8.347454833984376 -10.252496337890625Q5.2299560546875 -15.93499755859375 5.2299560546875 -23.895007324218753V-25.355017089843752Q5.2299560546875 -33.31502685546875 8.3299560546875 -38.997528076171875Q11.429956054687501 -44.680029296875006 16.617449951171878 -47.66502685546875Q21.80494384765625 -50.6500244140625 27.979931640625 -50.6500244140625Q32.79490966796875 -50.6500244140625 36.07239379882813 -49.4600341796875Q39.3498779296875 -48.2700439453125 41.40736694335938 -46.442559814453126Q43.464855957031254 -44.61507568359375 44.5698486328125 -42.5700927734375H46.159863281250004V-70.0H56.450024414062504V0.0H46.35986328125V-7.01492919921875H44.769848632812504Q42.9298583984375 -3.7949584960937504 39.06488037109375 -1.197479248046875Q35.199902343750004 1.4000000000000001 27.979931640625 1.4000000000000001ZM30.939990234375003 -7.64013671875Q37.61492919921875 -7.64013671875 41.95239868164063 -11.932598876953126Q46.289868164062504 -16.22506103515625 46.289868164062504 -24.160009765625002V-25.090014648437503Q46.289868164062504 -33.02496337890625 41.984899902343756 -37.31742553710937Q37.679931640625 -41.6098876953125 30.939990234375003 -41.6098876953125Q24.300048828125 -41.6098876953125 19.94508056640625 -37.31742553710937Q15.590112304687501 -33.02496337890625 15.590112304687501 -25.090014648437503V-24.160009765625002Q15.590112304687501 -16.22506103515625 19.94508056640625 -11.932598876953126Q24.300048828125 -7.64013671875 30.939990234375003 -7.64013671875ZM93.25996093750001 1.4000000000000001Q85.82496337890626 1.4000000000000001 80.20996093750001 -1.75Q74.59495849609377 -4.9 71.46245727539065 -10.632501220703126Q68.32995605468751 -16.36500244140625 68.32995605468751 -24.025012207031253V-25.225012207031252Q68.32995605468751 -32.92001953125 71.42995605468752 -38.63502197265625Q74.52995605468752 -44.3500244140625 80.07745971679688 -47.5000244140625Q85.62496337890626 -50.6500244140625 92.88497314453126 -50.6500244140625Q100.0099853515625 -50.6500244140625 105.35748901367188 -47.540014648437506Q110.70499267578126 -44.430004882812504 113.70499267578126 -38.8199951171875Q116.70499267578126 -33.2099853515625 116.70499267578126 -25.679980468750003V-21.76495361328125H78.75012207031251Q78.98511962890626 -15.26505126953125 83.16257934570314 -11.452593994140624Q87.34003906250001 -7.64013671875 93.51997070312501 -7.64013671875Q99.34493408203126 -7.64013671875 102.28240356445313 -10.220117187500001Q105.21987304687501 -12.800097656250001 106.76485595703126 -16.19505615234375L115.34997558593751 -11.84498291015625Q113.91497802734376 -9.0 111.26497802734377 -5.91500244140625Q108.61497802734377 -2.8300048828125 104.28497314453126 -0.71500244140625Q99.95496826171876 1.4000000000000001 93.25996093750001 1.4000000000000001ZM78.85012207031251 -29.695056152343753H106.24982910156251Q105.8498291015625 -35.25496826171875 102.22236938476563 -38.432427978515626Q98.59490966796875 -41.6098876953125 92.81997070312501 -41.6098876953125Q86.95002441406251 -41.6098876953125 83.32006835937501 -38.432427978515626Q79.69011230468752 -35.25496826171875 78.85012207031251 -29.695056152343753ZM156.600048828125 1.4000000000000001Q149.44508056640626 1.4000000000000001 145.5476013183594 -1.197479248046875Q141.6501220703125 -3.7949584960937504 139.8101318359375 -7.01492919921875H138.22011718750002V0.0H128.1299560546875V-70.0H138.4201171875V-42.5700927734375H140.0101318359375Q141.180126953125 -44.61507568359375 143.20511474609376 -46.442559814453126Q145.2301025390625 -48.2700439453125 148.52508544921875 -49.4600341796875Q151.820068359375 -50.6500244140625 156.600048828125 -50.6500244140625Q162.81003417968753 -50.6500244140625 167.98002929687502 -47.66502685546875Q173.1500244140625 -44.680029296875006 176.25002441406252 -38.997528076171875Q179.35002441406252 -33.31502685546875 179.35002441406252 -25.355017089843752V-23.895007324218753Q179.35002441406252 -15.93499755859375 176.23252563476564 -10.252496337890625Q173.11502685546878 -4.5699951171875 167.94503173828127 -1.58499755859375Q162.77503662109376 1.4000000000000001 156.600048828125 1.4000000000000001ZM153.639990234375 -7.64013671875Q160.31492919921877 -7.64013671875 164.65239868164065 -11.932598876953126Q168.9898681640625 -16.22506103515625 168.9898681640625 -24.160009765625002V-25.090014648437503Q168.9898681640625 -33.02496337890625 164.68489990234377 -37.31742553710937Q160.37993164062502 -41.6098876953125 153.639990234375 -41.6098876953125Q147.00004882812502 -41.6098876953125 142.64508056640625 -37.31742553710937Q138.2901123046875 -33.02496337890625 138.2901123046875 -25.090014648437503V-24.160009765625002Q138.2901123046875 -16.22506103515625 142.64508056640625 -11.932598876953126Q147.00004882812502 -7.64013671875 153.639990234375 -7.64013671875ZM210.05996093750002 0.8699951171875Q204.46994628906253 0.8699951171875 200.0849487304688 -1.6225158691406252Q195.69995117187503 -4.11502685546875 193.21245727539065 -8.727532958984376Q190.72496337890627 -13.3400390625 190.72496337890627 -19.6500244140625V-49.2500244140625H201.01512451171877V-20.440039062500002Q201.01512451171877 -14.03509521484375 204.20259399414064 -10.972613525390624Q207.39006347656252 -7.9101318359375 213.05002441406253 -7.9101318359375Q219.44498291015628 -7.9101318359375 223.27493896484378 -12.145104980468751Q227.10489501953128 -16.380078125 227.10489501953128 -24.36500244140625V-49.2500244140625H237.39505615234378V0.0H227.30489501953127V-7.37493896484375H225.71488037109378Q224.30489501953127 -4.3849731445312505 220.72491455078128 -1.7574890136718753Q217.14493408203128 0.8699951171875 210.05996093750002 0.8699951171875ZM249.22995605468753 -24.42501220703125V-25.88502197265625Q249.22995605468753 -33.6500244140625 252.3474548339844 -39.182525634765625Q255.46495361328127 -44.71502685546875 260.6674499511719 -47.682525634765625Q265.8699462890625 -50.6500244140625 272.1099365234375 -50.6500244140625Q279.3299072265625 -50.6500244140625 283.1623840332031 -47.987542724609376Q286.9948608398438 -45.32506103515625 288.7698486328125 -42.23509521484375H290.35986328125V-49.2500244140625H300.380029296875V10.059912109375Q300.380029296875 14.63494873046875 297.7650024414063 17.317474365234375Q295.1499755859375 20.0 290.5349487304688 20.0H257.3349487304688V10.959863281250001H287.2548706054688Q290.15986328125 10.959863281250001 290.15986328125 7.9598632812500005V-7.739941406250001H288.5698486328125Q287.46485595703126 -5.8599609375 285.47236938476567 -3.9824768066406255Q283.4798828125 -2.1049926757812503 280.2348999023438 -0.8825012207031251Q276.98991699218755 0.33999023437500003 272.1099365234375 0.33999023437500003Q265.8699462890625 0.33999023437500003 260.64995117187505 -2.6275085449218754Q255.42995605468752 -5.59500732421875 252.32995605468753 -11.14500732421875Q249.22995605468753 -16.69500732421875 249.22995605468753 -24.42501220703125ZM274.93999023437505 -8.700146484375Q281.61492919921875 -8.700146484375 285.9523986816406 -12.92510986328125Q290.2898681640625 -17.1500732421875 290.2898681640625 -24.6900146484375V-25.62001953125Q290.2898681640625 -33.259960937500004 285.9848999023437 -37.43492431640625Q281.679931640625 -41.6098876953125 274.93999023437505 -41.6098876953125Q268.300048828125 -41.6098876953125 263.94508056640626 -37.43492431640625Q259.5901123046875 -33.259960937500004 259.5901123046875 -25.62001953125V-24.6900146484375Q259.5901123046875 -17.1500732421875 263.94508056640626 -12.92510986328125Q268.300048828125 -8.700146484375 274.93999023437505 -8.700146484375ZM329.85496826171874 1.4000000000000001Q324.6249633789063 1.4000000000000001 320.44246215820317 -0.41500244140625Q316.2599609375 -2.2300048828125 313.82745971679685 -5.727508544921875Q311.39495849609375 -9.22501220703125 311.39495849609375 -14.220019531250001Q311.39495849609375 -19.2500244140625 313.82745971679685 -22.612530517578126Q316.2599609375 -25.97503662109375 320.5224670410156 -27.672540283203126Q324.78497314453125 -29.370043945312503 330.17498779296875 -29.370043945312503H345.24488525390626V-32.55501708984375Q345.24488525390626 -36.89495849609375 342.6249145507812 -39.51243286132812Q340.00494384765625 -42.1299072265625 334.6099853515625 -42.1299072265625Q329.3150268554688 -42.1299072265625 326.5075622558594 -39.629931640625Q323.70009765625 -37.129956054687504 322.7901123046875 -33.06500244140625L313.219970703125 -36.19505615234375Q314.419970703125 -40.1700439453125 317.0524719238281 -43.42503662109375Q319.6849731445312 -46.680029296875006 324.0824768066406 -48.66502685546875Q328.47998046875 -50.6500244140625 334.739990234375 -50.6500244140625Q344.3300048828125 -50.6500244140625 349.8025207519531 -45.78502197265625Q355.27503662109376 -40.920019531250006 355.27503662109376 -31.86500244140625V-11.580126953125001Q355.27503662109376 -8.580126953125001 358.0750366210938 -8.580126953125001H362.32001953125V0.0H354.619970703125Q351.1299560546875 0.0 348.93994140625 -1.817498779296875Q346.7499267578125 -3.63499755859375 346.7499267578125 -6.70499267578125V-7.0149780273437505H345.16490478515624Q344.4499267578125 -5.46500244140625 342.82244262695315 -3.4625061035156253Q341.19495849609376 -1.4600097656250002 338.0899658203125 -0.030004882812500022Q334.98497314453124 1.4000000000000001 329.85496826171874 1.4000000000000001ZM331.4250122070313 -7.1201171875Q337.56495361328126 -7.1201171875 341.40491943359376 -10.66507568359375Q345.24488525390626 -14.2100341796875 345.24488525390626 -20.3699462890625V-21.43994140625H330.7950073242188Q326.700048828125 -21.43994140625 324.1925842285156 -19.677459716796875Q321.68511962890625 -17.91497802734375 321.68511962890625 -14.51502685546875Q321.68511962890625 -11.115075683593751 324.29258422851564 -9.117596435546876Q326.900048828125 -7.1201171875 331.4250122070313 -7.1201171875ZM371.3299560546875 0.0V-49.2500244140625H381.6201171875V0.0ZM376.47503662109375 -55.9599609375Q373.49500732421876 -55.9599609375 371.44248657226564 -57.91497802734375Q369.3899658203125 -59.8699951171875 369.3899658203125 -62.980029296875Q369.3899658203125 -66.12506103515625 371.44248657226564 -68.06257934570313Q373.49500732421876 -70.00009765625 376.47503662109375 -70.00009765625Q379.55506591796876 -70.00009765625 381.5575866699219 -68.06257934570313Q383.560107421875 -66.12506103515625 383.560107421875 -62.980029296875Q383.560107421875 -59.8699951171875 381.5575866699219 -57.91497802734375Q379.55506591796876 -55.9599609375 376.47503662109375 -55.9599609375Z"/></g></svg>
+    </a>
+    <a class="pill pill-ghost" href="https://debugai.io/vercel-day?utm_source=vercel-day&utm_medium=drop&utm_campaign=launch" rel="noopener">Lock my rate</a>
+  </div>
+</nav>
+
+<!-- ── ANNOUNCEMENT ── -->
+<div class="wrap">
+  <div class="ann">
+    <a href="https://debugai.io" target="_blank" rel="noopener"><span class="tag">New</span> Error Memory + History · DebugAI remembers every bug your team fixed <span class="ar">→</span></a>
+  </div>
+</div>
+
+<!-- ── HERO ── -->
+<header class="hero">
+  <div class="wrap">
+    <div class="cap"><span class="dot"></span>VS Code · AI Debugger that reads your codebase</div>
+    <h1 class="display">Drop it.<br>It's debugged<span class="rd">.</span></h1>
+    <p class="lede measure">Most AI tools only know what you <b>paste</b>. DebugAI pre-indexes your project and traces the error through your real imports, call chains and recent commits, to the file that <b>actually broke</b>.</p>
+
+    <div class="trust">
+      <span><b>900+</b> installs</span><span class="sep">·</span>
+      <span>VS Code Marketplace <b>v2.3.1</b></span><span class="sep">·</span>
+      <span><b>Live</b> now</span>
+    </div>
+
+    <!-- DROP STAGE -->
+    <div class="stage">
+      <div class="chips" id="chips">
+        <div class="chip" draggable="true" data-bug="silent" tabindex="0" role="button" aria-label="Try the silent UI bug">
+          <span class="bp"></span> Save button does nothing <span class="hint">no error</span>
+        </div>
+        <div class="chip" draggable="true" data-bug="celery" tabindex="0" role="button" aria-label="Try the worker crash bug">
+          <span class="bp"></span> Worker crash <span class="hint">misleading trace</span>
+        </div>
+      </div>
+
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Drop a bug to debug">
+        <div class="arr" aria-hidden="true">↑</div>
+        <div class="big">Drag a bug in here</div>
+        <div class="small">OR TAP ONE ABOVE</div>
+      </div>
+
+      <!-- DEMO -->
+      <div class="demo" id="demo">
+        <div class="demo-head">
+          <div class="what">Bug: <b id="bugName">ready</b></div>
+          <button class="replay" id="replay" aria-label="Replay the trace">↻ Replay</button>
+        </div>
+        <div class="split">
+          <div class="col generic">
+            <div class="col-bar">
+              <span class="who"><span class="d"></span> Generic agent</span>
+              <span class="tok">tokens <b id="tokG">0</b></span>
+            </div>
+            <div class="log" id="logG"></div>
+            <div class="verdict bad" id="verdictG"></div>
+          </div>
+          <div class="col ai">
+            <div class="col-bar">
+              <span class="who"><span class="d"></span> DebugAI</span>
+              <span class="tok">indexed <b>once</b></span>
+            </div>
+            <div class="log" id="logA"></div>
+            <div class="verdict" id="verdictA"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ── THESIS ── -->
+<section class="band">
+  <div class="wrap thesis">
+    <h2 class="h-section">Every tool can see your <span class="mut">errors</span> now.<br>Only DebugAI knows your <span class="rd">codebase</span>.</h2>
+    <p class="measure">The harness strips context. Agents re-read files, burn tokens, and patch the symptom. DebugAI indexes your project once, then follows the real path across files.</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="k">Codebase indexing</div>
+        <div class="h">Imports + call chains, pre-read</div>
+        <div class="b">Your project is embedded once with Voyage AI vectors. Only the chunks relevant to the error are pulled at debug time, never your whole repo dumped into a chat.</div>
+      </div>
+      <div class="card">
+        <div class="k">Stack-trace retrieval</div>
+        <div class="h">Every file in the trace, analyzed</div>
+        <div class="b">Config files, session managers, decorators. If it's in the trace it gets retrieved, so cross-file bugs get found, not guessed at.</div>
+      </div>
+      <div class="card">
+        <div class="k">Git diff context</div>
+        <div class="h">It knows what you just changed</div>
+        <div class="b">Branch, changed files and diff summary travel with every request. Regressions trace straight back to the commit that caused them.</div>
+      </div>
+    </div>
+
+    <p class="proof"><b>73%</b> of fixes span more than one file <span class="sep">·</span> root cause + 3 ranked fixes in <b>~8s</b> <span class="sep">·</span> ships an <b>MCP server</b> for your agents</p>
+  </div>
+</section>
+
+<!-- ── INFERENCE COST ── -->
+<section class="band">
+  <div class="wrap cost">
+    <div class="cap"><span class="dot"></span>June 1, 2026 · Copilot went usage-based</div>
+    <h2 class="h-section">The cheapest token<br>is the one you <span class="rd">never send</span>.</h2>
+    <p class="measure">Agents burn most of a debug session wandering your repo, reading files, grepping, rebuilding context from zero. The fix is cheap. The hunting is the bill. DebugAI sends the trace slice: one pass, not ten.</p>
+    <div class="save">
+      <div class="row">
+        <span class="nm">Generic agent</span>
+        <span class="track"><span style="width:100%"></span></span>
+        <span class="amt">~40K tok · 10 reads</span>
+      </div>
+      <div class="row ai">
+        <span class="nm">DebugAI</span>
+        <span class="track"><span style="width:30%"></span></span>
+        <span class="amt"><b>~12K tok</b> · 1 pass</span>
+      </div>
+      <div class="tip">On metered billing that's <b>dollars → cents</b> per bug. Indexing runs local. Only the error and the relevant snippet leave your machine, never the whole repo.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── ROADMAP ── -->
+<section class="band">
+  <div class="wrap" style="text-align:center">
+    <div class="cap"><span class="dot"></span>Shipping in v2.3.1 today</div>
+    <h2 class="h-section">Not a demo.<br>A debugger that <span class="rd">ships</span>.</h2>
+    <p class="measure">900+ developers already run DebugAI in VS Code. This is what's live right now, and what lands next.</p>
+    <div class="road">
+      <div class="item"><span class="st live">Live</span><div class="tx"><div class="h">Error Memory + History</div><div class="b">Every fix that held is remembered per workspace, surfaced as "Seen before" / "Fixed before." Competitors reset to zero on every bug, DebugAI doesn't.</div></div></div>
+      <div class="item"><span class="st live">Live</span><div class="tx"><div class="h">Terminal + build capture</div><div class="b">Any failing command in any terminal (dev server, build, test) offers one-click root cause. No copy-paste, no parsing.</div></div></div>
+      <div class="item"><span class="st live">Live</span><div class="tx"><div class="h">MCP server for agents</div><div class="b">Ships inside the extension today. Your AI agent calls DebugAI's root-cause engine directly, cross-file context it can't get alone.</div></div></div>
+      <div class="item"><span class="st live">Live</span><div class="tx"><div class="h">Smart model routing + fallback</div><div class="b">Simple bugs → Haiku, cross-file → Sonnet 4.6, auto-failover to a backup model when Claude is down. Right model, lowest cost, no dead air.</div></div></div>
+      <div class="item"><span class="st live">Live</span><div class="tx"><div class="h">Inline diagnostics + quick-fixes</div><div class="b">Root cause lands in the Problems panel and Error Lens; ranked fixes apply as one-click code actions with a diff preview.</div></div></div>
+      <div class="item"><span class="st live">Live</span><div class="tx"><div class="h">Two-pass retrieval + cache</div><div class="b">Needs a summarized file? The engine fetches it and re-analyzes once. Redis-cached answers return instantly the second time.</div></div></div>
+      <div class="item"><span class="st soon">Next</span><div class="tx"><div class="h">Symptom-driven debugging</div><div class="b">No error required. Describe what's broken. The engine traces handler → API client → route across files.</div></div></div>
+      <div class="item"><span class="st soon">Next</span><div class="tx"><div class="h">Standalone MCP · npm + OpenVSX</div><div class="b">The engine as a standalone MCP package any agent can install, and DebugAI published beyond the VS Code Marketplace.</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── INVERTED CTA (Linen, once) ── -->
+<section class="wrap">
+  <div class="invert">
+    <div class="cap"><span class="dot"></span>Founding rate · ends Sept 1, 2026</div>
+    <h3>Lock $9/mo.<br>For life.</h3>
+    <p>10 free sessions a day, no card. This rate is only open until the window closes.</p>
+    <div class="act">
+      <a class="pill pill-invert" href="https://debugai.io/vercel-day?utm_source=vercel-day&utm_medium=drop&utm_campaign=launch" rel="noopener">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="#F5F5F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Lock my rate
+      </a>
+    </div>
+    <div class="tiers">Free <span class="sep">·</span> Pro <b>$12/mo</b> <span class="sep">·</span> Founding <b>$9/mo for life</b></div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer class="wrap">
+  <a class="foot-brand" href="https://debugai.io" target="_blank" rel="noopener" aria-label="DebugAI">
+    <!-- real brand mark-on-dark.svg, inlined -->
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64.2 66.4" role="img" aria-label="DebugAI mark"><g transform="translate(-10.8 -14.8) scale(2)"><g stroke="#FAFAFA" stroke-width="3.2" stroke-linecap="round" fill="none"><line x1="7" y1="9" x2="23" y2="19.5"/><line x1="7" y1="24" x2="22.5" y2="24"/><line x1="7" y1="39" x2="23" y2="28.5"/></g><circle cx="32" cy="24" r="5.5" fill="#FF4D4F"/></g></svg>
+    DebugAI
+  </a>
+  <nav class="foot-links">
+    <a href="https://debugai.io" target="_blank" rel="noopener">debugai.io</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=debugai.debugai" target="_blank" rel="noopener">VS Code Marketplace</a>
+    <a href="https://x.com/built4us" target="_blank" rel="noopener" aria-label="DebugAI on X (@built4us)"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>@built4us</a>
+    <a href="mailto:mohi@debugai.io">mohi@debugai.io</a>
+  </nav>
+</footer>
+
+<!-- ── DROP CREDIT (homage · factual, links to the tool, not an endorsement) ── -->
+<div class="dropcredit">
+  <a href="https://vercel.com/drop" target="_blank" rel="noopener" aria-label="Built and shipped with Vercel Drop">
+    <svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 1 23 21 1 21Z" fill="currentColor"/></svg>
+    Built + shipped with Vercel Drop
+  </a>
+</div>
+
+<script>
+/* ──────────────────────────────────────────────────────────────────────────
+   100% client-side, scripted. No network. No storage. Nothing leaves the page.
+   Two honest scenarios grounded in the real product:
+   - "silent": symptom with NO error/console output. Trace uses DebugAI's real
+     git-diff-context capability; Next.js App Router file names match the stack.
+   - "celery": the exact pre-loaded demo shipped in the extension (SQLAlchemy
+     shared-session poisoning: notifications.py -> email.py -> session.py).
+   ────────────────────────────────────────────────────────────────────────── */
+(function(){
+  "use strict";
+
+  var BUGS = {
+    silent: {
+      name: "Save button does nothing, no console error",
+      g: [
+        {c:"·",t:"Reads Button.tsx. onClick looks fine."},
+        {c:"·",cls:"dim",t:"Re-reads Button.tsx. Adds a console.log."},
+        {c:"·",cls:"dim",t:"Opens Form.tsx, ProfilePage.tsx, useUser.ts…"},
+        {c:"~",cls:"dim",t:"No error to follow. Guesses: 'maybe state?'"},
+        {c:"✕",cls:"bad",t:"Edits Button.tsx, wraps onClick in setTimeout."}
+      ],
+      gVerdict: "Symptom patched. Button still does nothing.",
+      a: [
+        {c:"◆",cls:"strong",t:"Indexed project: imports + call chains ready."},
+        {c:"→",cls:"file",t:"Button.tsx onClick → saveProfile()"},
+        {c:"→",cls:"file",t:"lib/api.ts → POST /api/profile"},
+        {c:"→",cls:"file",t:"app/api/profile/route.ts only exports GET"},
+        {c:"⌥",cls:"strong",t:"git: route renamed last commit (PUT → GET)"}
+      ],
+      aRoot: "POST silently 405s. No throw, no console. The front end never sees it.",
+      aFix: "Restore the POST handler in app/api/profile/route.ts (or repoint lib/api.ts to PUT).",
+      conf: 95
+    },
+    celery: {
+      name: "Celery worker crash: InvalidRequestError",
+      g: [
+        {c:"✕",cls:"bad",t:"Trace points at services/email.py:42. Opens it."},
+        {c:"·",cls:"dim",t:"email.py looks correct. Re-reads it twice."},
+        {c:"·",cls:"dim",t:"Greps 'session' across 30 files."},
+        {c:"~",cls:"dim",t:"Tries: wrap email.py add() in try/except."},
+        {c:"✕",cls:"bad",t:"Edits email.py, error just moves, not gone."}
+      ],
+      gVerdict: "Patched where it crashed, not where it broke.",
+      a: [
+        {c:"◆",cls:"strong",t:"Stack-trace retrieval: 3 files pulled in full."},
+        {c:"→",cls:"file",t:"tasks/notifications.py → send_digest()"},
+        {c:"→",cls:"file",t:"services/email.py:42 → db.session.add()"},
+        {c:"→",cls:"file",t:"db/session.py:18 → returns shared _session"},
+        {c:"⌥",cls:"strong",t:"A prior failed task rolled back that session."}
+      ],
+      aRoot: "get_session() returns a module-level shared session, poisoned by an earlier rollback, and email.py just inherits it.",
+      aFix: "Use a scoped SessionScope() per Celery task: fresh session, auto commit/rollback.",
+      conf: 97
+    }
+  };
+
+  var drop   = document.getElementById('drop');
+  var demo   = document.getElementById('demo');
+  var chips  = document.getElementById('chips');
+  var logG   = document.getElementById('logG');
+  var logA   = document.getElementById('logA');
+  var vG     = document.getElementById('verdictG');
+  var vA     = document.getElementById('verdictA');
+  var tokG   = document.getElementById('tokG');
+  var bugName= document.getElementById('bugName');
+  var replay = document.getElementById('replay');
+
+  var timers=[], rafs=[], current=null;
+
+  function clearAll(){
+    timers.forEach(clearTimeout); timers=[];
+    rafs.forEach(cancelAnimationFrame); rafs=[];
+    logG.innerHTML=''; logA.innerHTML='';
+    vG.className='verdict bad'; vG.innerHTML='';
+    vA.className='verdict'; vA.innerHTML='';
+    tokG.textContent='0';
+  }
+  function later(fn,ms){ timers.push(setTimeout(fn,ms)); }
+
+  function mkLine(o){
+    var d=document.createElement('div');
+    d.className='ln'+(o.cls?(' '+o.cls):'');
+    var ic=document.createElement('span'); ic.className='ic'; ic.textContent=o.c||'·';
+    var t=document.createElement('span'); t.className='t'; t.textContent=o.t;
+    d.appendChild(ic); d.appendChild(t);
+    return d;
+  }
+
+  function burnTokens(to,dur){
+    var start=null, from=parseInt((tokG.textContent||'0').replace(/[^0-9]/g,''),10)||0;
+    function step(ts){
+      if(start===null) start=ts;
+      var p=Math.min((ts-start)/dur,1);
+      tokG.textContent=Math.round(from+(to-from)*p).toLocaleString();
+      if(p<1) rafs.push(requestAnimationFrame(step));
+    }
+    rafs.push(requestAnimationFrame(step));
+  }
+
+  function run(key){
+    var b=BUGS[key]; if(!b) return;
+    current=key; clearAll();
+    bugName.textContent=b.name;
+    demo.classList.add('show');
+    drop.classList.add('armed');
+
+    var STEP=900;
+    b.g.forEach(function(o,i){
+      later(function(){
+        var el=mkLine(o); logG.appendChild(el);
+        requestAnimationFrame(function(){ el.classList.add('in'); });
+        burnTokens(900*(i+1)+Math.round(Math.random()*300), STEP-150);
+      }, 250 + i*STEP);
+    });
+    b.a.forEach(function(o,i){
+      later(function(){
+        var el=mkLine(o); logA.appendChild(el);
+        requestAnimationFrame(function(){ el.classList.add('in'); });
+      }, 250 + i*STEP + 380);
+    });
+
+    var end = 250 + b.g.length*STEP + 250;
+    later(function(){ vG.innerHTML='✕ '+b.gVerdict; vG.classList.add('in'); }, end);
+    later(function(){
+      vA.innerHTML='<span class="lbl"><span class="d"></span>Root cause <span class="conf">· '+b.conf+'% confidence</span></span>'+
+                   '<span class="fix">'+b.aRoot+'</span>'+
+                   '<span class="fix">→ Fix #1: '+b.aFix+'</span>';
+      vA.classList.add('in');
+    }, end+450);
+
+    try{ demo.scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){}
+  }
+
+  function wireChip(chip){
+    var key=chip.getAttribute('data-bug');
+    chip.addEventListener('click',function(){ run(key); });
+    chip.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); run(key); } });
+    chip.addEventListener('dragstart',function(e){
+      chip.classList.add('dragging');
+      try{ e.dataTransfer.setData('text/plain',key); e.dataTransfer.effectAllowed='copy'; }catch(_){}
+    });
+    chip.addEventListener('dragend',function(){ chip.classList.remove('dragging'); });
+  }
+  Array.prototype.forEach.call(chips.querySelectorAll('.chip'), wireChip);
+
+  drop.addEventListener('dragover',function(e){ e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave',function(){ drop.classList.remove('over'); });
+  drop.addEventListener('drop',function(e){
+    e.preventDefault(); drop.classList.remove('over');
+    var key='silent';
+    try{ key=e.dataTransfer.getData('text/plain')||'silent'; }catch(_){}
+    run(key);
+  });
+  drop.addEventListener('click',function(){ if(!current) run('silent'); });
+  drop.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); run(current||'silent'); } });
+  replay.addEventListener('click',function(){ if(current) run(current); });
+})();
+</script>
+</body>
+</html>
